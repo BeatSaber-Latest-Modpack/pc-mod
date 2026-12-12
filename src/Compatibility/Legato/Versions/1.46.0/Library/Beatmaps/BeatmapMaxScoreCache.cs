@@ -15,7 +15,24 @@ namespace Legato.Beatmaps {
                 return cachedScore;
             }
 
-            int maxScore = await ComputeMaxScore(beatmapLevel, beatmapKey);
+            int maxScore;
+            try {
+                maxScore = await ComputeMaxScore(beatmapLevel, beatmapKey);
+            } catch (Exception ex) when (!(ex is OperationCanceledException)) {
+                // The full load runs the game's unpatched beatmap processing: in the menu, Noodle Extensions' patches are
+                // off, and a map with notes off the 4-column grid (Noodle maps) throws IndexOutOfRangeException. Fall back
+                // to the game's own estimate from the note count instead of failing the whole leaderboard. Custom levels
+                // report 0 notes there, so the estimate is 0, which the leaderboard treats as unknown (it then shows the
+                // accuracy the server reports).
+                BeatmapBasicData? basicData = beatmapLevel.GetDifficultyBeatmapData(in beatmapKey);
+                if (basicData == null) {
+                    throw;
+                }
+
+                maxScore = ScoreModel.ComputeQuickInaccurateMaxMultipliedScoreForBeatmap(basicData);
+                ScoreSaber.Plugin.Log.Warn($"Could not load {beatmapKey.levelId} to compute its max score ({ex.GetType().Name}: {ex.Message}); {(maxScore > 0 ? $"using the estimate from its {basicData.notesCount} notes: {maxScore}" : "max score unknown, the leaderboard shows the server's accuracy")}");
+            }
+
             _cache[beatmapKey] = maxScore;
             return maxScore;
         }
