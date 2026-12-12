@@ -1,6 +1,8 @@
-﻿using IPA.Utilities;
+﻿using UnityEngine.Rendering.Universal;
+using IPA.Utilities;
 using ScoreSaber.Core.Configuration;
 using ScoreSaber.Features.Replays.Format;
+using ScoreSaber.Features.Replays.HarmonyPatches;
 using SiraUtil.Tools.FPFC;
 using System;
 using System.Collections.Generic;
@@ -9,7 +11,7 @@ using UnityEngine;
 using Zenject;
 
 namespace ScoreSaber.Features.Replays.Playback {
-    internal class PosePlayer : TimeSynchronizer, IInitializable, ITickable, IScroller, IDisposable {
+    internal class PosePlayer : TimeSynchronizer, IInitializable, ITickable, IScroller, IDisposable, IReplayDesktopMode {
         private int _nextIndex = 0;
         private readonly MainCamera _mainCamera;
         private readonly SaberManager _saberManager;
@@ -25,6 +27,8 @@ namespace ScoreSaber.Features.Replays.Playback {
         private Vector3 _spectatorOffset;
 
         private bool initialFPFCState;
+
+        public bool StartedInDesktopMode => initialFPFCState;
 
         public PosePlayer(ReplayFile file, MainCamera mainCamera, SaberManager saberManager, IReturnToMenuController returnToMenuController, IFPFCSettings fpfcSettings, PlayerTransforms playerTransforms, RoomSettings roomSettings, SettingsService settings) {
 
@@ -45,8 +49,14 @@ namespace ScoreSaber.Features.Replays.Playback {
         public void Initialize() {
 
             SetupCameras();
-            _saberManager.leftSaber.transform.GetComponentInParent<VRController>().enabled = false;
-            _saberManager.rightSaber.transform.GetComponentInParent<VRController>().enabled = false;
+            // Same as the game's own PlayerVRControllersManager.SetupAutoplayForAllControllers: stop live tracking and
+            // mark the hands as autoplay. Without autoPlayActive, DeactivateVRControllersOnFocusCapture switches the
+            // hand objects (and the sabers under them) off whenever there's no XR input focus, e.g. desktop replays.
+            foreach (var saber in new[] { _saberManager.leftSaber, _saberManager.rightSaber }) {
+                VRController controller = saber.transform.GetComponentInParent<VRController>(true);
+                controller.autoPlayActive = true;
+                controller.enabled = false;
+            }
             _fpfcSettings.AddChangedListener(fpfcSettings_Changed);
         }
 
@@ -57,6 +67,17 @@ namespace ScoreSaber.Features.Replays.Playback {
             } else {
                 _desktopCamera.fieldOfView = _settings.Current.replayCameraFOV;
 
+            }
+        }
+
+        // the game's AudioListener is on the main camera, which is disabled during replays
+        private void EnsureAudioListener() {
+            var hasListener = UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Any(x => x.isActiveAndEnabled);
+            Debug.Log($"[ScoreSaber] replay audio listener present: {hasListener}");
+            if (!hasListener) {
+                var listener = _spectatorCamera.GetComponent<AudioListener>();
+                if (listener == null) listener = _spectatorCamera.gameObject.AddComponent<AudioListener>();
+                listener.enabled = true;
             }
         }
 
@@ -83,12 +104,19 @@ namespace ScoreSaber.Features.Replays.Playback {
             };
             spectatorObject.transform.rotation = rotation;
             _spectatorCamera.stereoTargetEye = StereoTargetEyeMask.Both;
+            // URP draws every XR-enabled camera to the headset: only the spectator may, or the desktop
+            // camera (higher depth, following the replayed head) covers it
+            _desktopCamera.GetUniversalAdditionalCameraData().allowXRRendering = false;
+            var spectatorData = _spectatorCamera.GetUniversalAdditionalCameraData();
+            spectatorData.renderType = CameraRenderType.Base;
+            spectatorData.allowXRRendering = true;
             _mainCamera.CopyTrackedPoseDriverTo(_spectatorCamera);
             _mainCamera.RebuildDepthTextureControllerFor(_spectatorCamera);
 
             _spectatorCamera.gameObject.SetActive(true);
             _spectatorCamera.depth = 0;
             _spectatorCamera.transform.SetParent(spectatorObject.transform);
+            EnsureAudioListener();
 
             if (_settings.Current.enableReplayFrameRenderer) {
                 var ss = Resources.FindObjectsOfTypeAll<ScreenshotRecorder>().Last();

@@ -49,6 +49,8 @@ namespace ScoreSaber.Features.Replays.Installers {
                     Container.BindInterfacesAndSelfTo<LegacyReplayPlayer>().AsSingle();
                     Container.BindInterfacesTo<LegacyReplayPatches>().AsSingle();
                 }
+                Container.Bind<IAffinity>().To<DesktopReplayPausePatch>().AsSingle();
+                Container.Bind<IAffinity>().To<DesktopReplayHandPosePatch>().AsSingle();
             }
         }
     }

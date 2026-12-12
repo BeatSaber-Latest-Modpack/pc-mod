@@ -189,7 +189,12 @@ namespace ScoreSaber.Features.Live.Compete.Services {
                 return displayRefreshRate;
             }
 #endif
+#if BEAT_SABER_1_29_0 || BEAT_SABER_1_37_1 || BEAT_SABER_1_38_0 || BEAT_SABER_1_40_0 || BEAT_SABER_1_42_0
             return XRDevice.refreshRate;
+#else
+            // XRDevice is obsolete (an error) on 1.46+; the display subsystem above is the only source there
+            return 0f;
+#endif
         }
     }
 }

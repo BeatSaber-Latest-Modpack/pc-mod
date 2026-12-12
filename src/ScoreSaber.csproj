@@ -5,7 +5,7 @@
     <TargetFramework>net48</TargetFramework>
     <OutputType>Library</OutputType>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Platforms>AnyCPU;BS1.29.0;BS1.37.1;BS1.38.0;BS1.40.0;BS1.42.0</Platforms>
+    <Platforms>AnyCPU;BS1.29.0;BS1.37.1;BS1.38.0;BS1.40.0;BS1.42.0;BS1.46.0</Platforms>
     <ScoreSaberUserProjectFile>$(MSBuildProjectFullPath).user</ScoreSaberUserProjectFile>
     <ScoreSaberUserBeatSaberDir Condition="'$(ScoreSaberUserBeatSaberDir)' == '' AND Exists('$(ScoreSaberUserProjectFile)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(ScoreSaberUserProjectFile)')), '(?s)&lt;BeatSaberDir&gt;\s*(.*?)\s*&lt;/BeatSaberDir&gt;').Groups.get_Item(1).Value)</ScoreSaberUserBeatSaberDir>
     <BeatSaberDir Condition="'$(ScoreSaberUserBeatSaberDir)' != ''">$(ScoreSaberUserBeatSaberDir)</BeatSaberDir>
@@ -22,15 +22,18 @@
     <ScoreSaberDetectedTargetVersion Condition="'$(ScoreSaberDetectedTargetVersion)' == '' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(ScoreSaberDetectedGameVersion)', '^(1\.38\.0|1\.39\.[01])$'))">1.38.0</ScoreSaberDetectedTargetVersion>
     <ScoreSaberDetectedTargetVersion Condition="'$(ScoreSaberDetectedTargetVersion)' == '' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(ScoreSaberDetectedGameVersion)', '^1\.40\.[0-8]$'))">1.40.0</ScoreSaberDetectedTargetVersion>
     <ScoreSaberDetectedTargetVersion Condition="'$(ScoreSaberDetectedTargetVersion)' == '' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(ScoreSaberDetectedGameVersion)', '^(1\.42\.[0-3]|1\.43\.0|1\.44\.[01])$'))">1.42.0</ScoreSaberDetectedTargetVersion>
+    <ScoreSaberDetectedTargetVersion Condition="'$(ScoreSaberDetectedTargetVersion)' == '' AND $([System.Text.RegularExpressions.Regex]::IsMatch('$(ScoreSaberDetectedGameVersion)', '^1\.4[67]\.0$'))">1.46.0</ScoreSaberDetectedTargetVersion>
     <ScoreSaberTargetVersion Condition="'$(ScoreSaberTargetVersion)' == '' AND '$(ScoreSaberTargetVersionExplicit)' != 'true' AND '$(ScoreSaberDetectedTargetVersion)' != ''">$(ScoreSaberDetectedTargetVersion)</ScoreSaberTargetVersion>
     <ScoreSaberTargetVersion Condition="'$(ScoreSaberTargetVersion)' == '' AND '$(Platform)' == 'BS1.29.0'">1.29.0</ScoreSaberTargetVersion>
     <ScoreSaberTargetVersion Condition="'$(ScoreSaberTargetVersion)' == '' AND '$(Platform)' == 'BS1.37.1'">1.37.1</ScoreSaberTargetVersion>
     <ScoreSaberTargetVersion Condition="'$(ScoreSaberTargetVersion)' == '' AND '$(Platform)' == 'BS1.38.0'">1.38.0</ScoreSaberTargetVersion>
     <ScoreSaberTargetVersion Condition="'$(ScoreSaberTargetVersion)' == '' AND '$(Platform)' == 'BS1.40.0'">1.40.0</ScoreSaberTargetVersion>
     <ScoreSaberTargetVersion Condition="'$(ScoreSaberTargetVersion)' == '' AND '$(Platform)' == 'BS1.42.0'">1.42.0</ScoreSaberTargetVersion>
+    <ScoreSaberTargetVersion Condition="'$(ScoreSaberTargetVersion)' == '' AND '$(Platform)' == 'BS1.46.0'">1.46.0</ScoreSaberTargetVersion>
     <ScoreSaberTargetVersion Condition="'$(ScoreSaberTargetVersion)' == ''">$(ScoreSaberDefaultTargetVersion)</ScoreSaberTargetVersion>
     <LegatoSourceVersion>1.44.1</LegatoSourceVersion>
     <LegatoTargetVersion>$(ScoreSaberTargetVersion)</LegatoTargetVersion>
+    <LegatoEnablePlatform Condition="'$(LegatoEnablePlatform)' == '' AND '$(ScoreSaberTargetVersion)' == '1.46.0'">true</LegatoEnablePlatform>
     <ScoreSaberRefsRoot Condition="'$(ScoreSaberRefsRoot)' == '' AND Exists('$(RepositoryRoot)refs')">$(RepositoryRoot)refs</ScoreSaberRefsRoot>
     <ScoreSaberRefsRoot Condition="'$(ScoreSaberRefsRoot)' == '' AND Exists('$(RepositoryRoot)Refs')">$(RepositoryRoot)Refs</ScoreSaberRefsRoot>
     <ScoreSaberRefsRoot Condition="'$(ScoreSaberRefsRoot)' == ''">$(RepositoryRoot)refs</ScoreSaberRefsRoot>
@@ -45,6 +48,7 @@
     <GameDirectory Condition="'$(GameDirectory)' == '' AND '$(ScoreSaberTargetVersion)' == '1.38.0' AND '$(ScoreSaberGameDirectory1_38_0)' != ''">$(ScoreSaberGameDirectory1_38_0)</GameDirectory>
     <GameDirectory Condition="'$(GameDirectory)' == '' AND '$(ScoreSaberTargetVersion)' == '1.40.0' AND '$(ScoreSaberGameDirectory1_40_0)' != ''">$(ScoreSaberGameDirectory1_40_0)</GameDirectory>
     <GameDirectory Condition="'$(GameDirectory)' == '' AND '$(ScoreSaberTargetVersion)' == '1.42.0' AND '$(ScoreSaberGameDirectory1_42_0)' != ''">$(ScoreSaberGameDirectory1_42_0)</GameDirectory>
+    <GameDirectory Condition="'$(GameDirectory)' == '' AND '$(ScoreSaberTargetVersion)' == '1.46.0' AND '$(ScoreSaberGameDirectory1_46_0)' != ''">$(ScoreSaberGameDirectory1_46_0)</GameDirectory>
     <GameReferences Condition="'$(GameReferences)' == '' AND '$(LocalRefsDir)' != ''">$(LocalRefsDir)</GameReferences>
     <GameReferences Condition="'$(GameReferences)' == '' AND '$(GameDirectory)' != ''">$(GameDirectory)</GameReferences>
     <GameReferences Condition="'$(GameReferences)' == '' AND '$(BeatSaberDir)' != ''">$(BeatSaberDir)</GameReferences>
@@ -97,9 +101,22 @@
     <DisableZipRelease>True</DisableZipRelease>
   </PropertyGroup>
   <ItemGroup>
+    <!-- LegatoBS 0.1.0 has no profile past 1.44.1; its unversioned sources already target the 1.46 API -->
+    <LegatoGameVersion Include="1.46.0" Profile="1.46.0" Order="5" Condition="'@(LegatoGameVersion->WithMetadataValue('Identity', '1.46.0'))' == ''" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Remove="Compatibility\ScoreSaber\**\Versions\**\*.cs" />
     <Compile Include="Compatibility\ScoreSaber\**\Versions\$(ScoreSaberTargetVersion)\**\*.cs" />
+    <!-- Compatibility\Legato\Versions\<target> mirrors Legato's source tree and replaces matching Legato files -->
+    <Compile Remove="Compatibility\Legato\**\*.cs" />
+    <ScoreSaberLegatoOverride Include="Compatibility\Legato\Versions\$(ScoreSaberTargetVersion)\**\*.cs" />
+    <Compile Include="@(ScoreSaberLegatoOverride)" />
   </ItemGroup>
+  <Target Name="ScoreSaberApplyLegatoOverrides" BeforeTargets="CoreCompile" DependsOnTargets="LegatoAddBaseSources;LegatoAddOptionalSources">
+    <ItemGroup>
+      <Compile Remove="@(ScoreSaberLegatoOverride->'$(LegatoSourceRoot)%(RecursiveDir)%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <Reference Include="AdditionalContentModel.Interfaces" Condition="Exists('$(GameReferences)\Beat Saber_Data\Managed\AdditionalContentModel.Interfaces.dll')">
       <HintPath>$(GameReferences)\Beat Saber_Data\Managed\AdditionalContentModel.Interfaces.dll</HintPath>
@@ -330,9 +347,22 @@
       <HintPath>$(GameReferences)\Beat Saber_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime">
+      <HintPath>$(GameReferences)\Beat Saber_Data\Managed\Unity.RenderPipelines.Universal.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime">
+      <HintPath>$(GameReferences)\Beat Saber_Data\Managed\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="UnityEngine.SpatialTracking" Condition="Exists('$(GameReferences)\Beat Saber_Data\Managed\UnityEngine.SpatialTracking.dll')">
       <HintPath>$(GameReferences)\Beat Saber_Data\Managed\UnityEngine.SpatialTracking.dll</HintPath>
       <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.SubsystemsModule" Condition="Exists('$(GameReferences)\Beat Saber_Data\Managed\UnityEngine.SubsystemsModule.dll')">
+      <HintPath>$(GameReferences)\Beat Saber_Data\Managed\UnityEngine.SubsystemsModule.dll</HintPath>
+      <Private>False</Private>
+      <SpecificVersion>False</SpecificVersion>
     </Reference>
     <Reference Include="UnityEngine.UIElementsModule">
       <HintPath>$(GameReferences)\Beat Saber_Data\Managed\UnityEngine.UIElementsModule.dll</HintPath>

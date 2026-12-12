@@ -94,9 +94,13 @@ namespace ScoreSaber.Features.MainMenu {
             }
 
             _playerDataModel.playerData.SetLastSelectedBeatmapDifficulty(key.difficulty);
+#if BEAT_SABER_1_29_0 || BEAT_SABER_1_37_1 || BEAT_SABER_1_38_0 || BEAT_SABER_1_40_0 || BEAT_SABER_1_42_0
             if (key.beatmapCharacteristic != null) {
                 _playerDataModel.playerData.SetLastSelectedBeatmapCharacteristic(key.beatmapCharacteristic);
             }
+#else
+            _playerDataModel.playerData.SetLastSelectedBeatmapCharacteristic(key.characteristic);
+#endif
 
             bool isCustom = ScoreSaberBeatmapKey.IsCustomLevel(key);
             SelectLevelCategoryViewController.LevelCategory category = isCustom

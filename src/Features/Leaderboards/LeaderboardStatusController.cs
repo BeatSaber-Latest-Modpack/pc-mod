@@ -90,6 +90,9 @@ namespace ScoreSaber.Features.Leaderboards {
                 case ScoreUploadStatus.Error:
                     _panelView.SetPromptError(status.Message, false, 3f);
                     break;
+                case ScoreUploadStatus.Disabled:
+                    _panelView.SetPromptInfo(status.Message, false, 3f);
+                    break;
                 case ScoreUploadStatus.Done:
                     _leaderboardSession.RefreshFromFirstPage();
                     _localPlayerPanelSession.Refresh().RunTask();

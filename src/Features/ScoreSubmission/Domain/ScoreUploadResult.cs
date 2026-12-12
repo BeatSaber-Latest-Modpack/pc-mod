@@ -7,7 +7,8 @@ namespace ScoreSaber.Features.ScoreSubmission.Domain {
         Success,
         Retrying,
         Error,
-        Done
+        Done,
+        Disabled // TEMP: used while score submission is disabled (see ScoreSubmissionController.ScoreSubmissionEnabled)
     }
 
     internal class ScoreUploadResult {

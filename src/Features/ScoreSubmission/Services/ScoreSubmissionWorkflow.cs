@@ -115,7 +115,7 @@ namespace ScoreSaber.Features.ScoreSubmission.Services {
                     BeatmapScoreTimeline timeline = await _beatmapScoreTimelineService.GetTimeline(beatmapLevel, beatmapKey);
                     if (timeline != null) {
                         fullMapMaxScore = timeline.FullMapMaxScore;
-                        maxScoreAtOutcome = timeline.GetMaxScoreAtTime(outcomeTime, results.multipliedScore);
+                        maxScoreAtOutcome = timeline.GetMaxScoreAtTime(outcomeTime, results.MultipliedScore());
                     }
                 }
 
@@ -142,13 +142,13 @@ namespace ScoreSaber.Features.ScoreSubmission.Services {
                     SongAuthorName = beatmapLevel.songAuthorName ?? string.Empty,
                     LevelAuthorName = ScoreSaberUploadData.FriendlyLevelAuthorName(beatmapLevel.allMappers, beatmapLevel.allLighters),
                     Bpm = Convert.ToInt32(beatmapLevel.beatsPerMinute),
-                    UnmodifiedScore = results.multipliedScore,
-                    ModifiedScore = results.modifiedScore,
+                    UnmodifiedScore = results.MultipliedScore(),
+                    ModifiedScore = results.ModifiedScore(),
                     FullMapMaxScore = fullMapMaxScore,
                     MaxScoreAtOutcome = maxScoreAtOutcome,
                     Mods = ScoreSaberGameplayModifiers.ToCodeList(results),
                     BadCuts = results.badCutsCount,
-                    MissedNotes = results.missedCount,
+                    MissedNotes = results.MissedCount(),
                     MaxCombo = results.maxCombo,
                     FullCombo = results.fullCombo,
                     PlayOutcome = outcome,

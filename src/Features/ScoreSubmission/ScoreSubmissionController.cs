@@ -19,6 +19,11 @@ namespace ScoreSaber.Features.ScoreSubmission {
     }
 
     internal class ScoreSubmissionController : IInitializable, IDisposable, IScoreSubmissionStatusSource {
+        // TEMP: game version 1.46 is not whitelisted by ScoreSaber, so every upload fails with
+        // "ScoreSaber upload trust is unavailable". Set back to true once 1.46 is whitelisted.
+        // (static readonly rather than const to avoid unreachable-code warnings)
+        internal static readonly bool ScoreSubmissionEnabled = false;
+
         public event Action<ScoreSubmissionStatus> StatusChanged;
 
         private readonly ScoreSubmissionWorkflow _submissionWorkflow;
@@ -48,7 +53,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
         }
 
         private void HandleStandardLevelFinished(StandardLevelScenesTransitionSetupData transition, LevelCompletionResults results) {
-            HandleLevelFinished(new ScoreSubmissionRequest(transition.gameMode, transition.GetBeatmapLevel(), transition.GetBeatmapKey(), results, transition.practiceSettings != null, results.endSongTime));
+            HandleLevelFinished(new ScoreSubmissionRequest(GameModes.Name(transition.gameMode), transition.GetBeatmapLevel(), transition.GetBeatmapKey(), results, transition.practiceSettings != null, results.endSongTime));
         }
 
         private void HandleMultiplayerLevelFinished(MultiplayerLevelScenesTransitionSetupData transition, MultiplayerResultsData resultsData) {
@@ -65,7 +70,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
                 return;
             }
 
-            HandleLevelFinished(new ScoreSubmissionRequest(transition.gameMode, transition.GetBeatmapLevel(), transition.GetBeatmapKey(), multiplayerResults.levelCompletionResults, false, multiplayerResults.levelCompletionResults.endSongTime));
+            HandleLevelFinished(new ScoreSubmissionRequest(GameModes.Name(transition.gameMode), transition.GetBeatmapLevel(), transition.GetBeatmapKey(), multiplayerResults.levelCompletionResults, false, multiplayerResults.levelCompletionResults.endSongTime));
         }
 
         private void HandleLevelFinished(ScoreSubmissionRequest request) {
@@ -79,6 +84,16 @@ namespace ScoreSaber.Features.ScoreSubmission {
                         _submissionWorkflow.SaveLocalPlayOnly(request.BeatmapLevel, request.BeatmapKey, request.Results, request.PlayOutcomeTime, playOutcomeOverride).RunTask();
                     } else {
                         _submissionWorkflow.DiscardReplay();
+                    }
+                    return;
+                }
+
+                if (!ScoreSubmissionEnabled) {
+                    // Keep the play in the local history, as for plays that are not submitted.
+                    Plugin.Log.Info($"Score submission is temporarily disabled, skipping upload ({reason})");
+                    _submissionWorkflow.SaveLocalPlayOnly(request.BeatmapLevel, request.BeatmapKey, request.Results, request.PlayOutcomeTime, playOutcomeOverride).RunTask();
+                    if (showStatus) {
+                        Report(ScoreUploadStatus.Disabled, "Score submission disabled");
                     }
                     return;
                 }
@@ -144,12 +159,12 @@ namespace ScoreSaber.Features.ScoreSubmission {
                 return true;
             }
 
-            if (request.Results.multipliedScore > playerScore.ModifiedScore) {
-                Plugin.Log.Debug($"Score beats cached API PB ({request.Results.multipliedScore} > {playerScore.ModifiedScore}); showing score upload status");
+            if (request.Results.MultipliedScore() > playerScore.ModifiedScore) {
+                Plugin.Log.Debug($"Score beats cached API PB ({request.Results.MultipliedScore()} > {playerScore.ModifiedScore}); showing score upload status");
                 return true;
             }
 
-            Plugin.Log.Debug($"Score did not beat cached API PB ({request.Results.multipliedScore} <= {playerScore.ModifiedScore}); uploading silently");
+            Plugin.Log.Debug($"Score did not beat cached API PB ({request.Results.MultipliedScore()} <= {playerScore.ModifiedScore}); uploading silently");
             return false;
         }
 
@@ -182,7 +197,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
                 return false;
             }
 
-            if (request.Results.multipliedScore <= 0) {
+            if (request.Results.MultipliedScore() <= 0) {
                 reason = "score is 0, server would reject it";
                 return false;
             }
@@ -230,7 +245,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
                 return false;
             }
 
-            return request.Results.multipliedScore > 0 || request.Results.missedCount > 0 || request.Results.badCutsCount > 0;
+            return request.Results.MultipliedScore() > 0 || request.Results.MissedCount() > 0 || request.Results.badCutsCount > 0;
         }
 
         private ScoreSaberPlayOutcome? GetPlayOutcomeOverride(ScoreSubmissionRequest request) {

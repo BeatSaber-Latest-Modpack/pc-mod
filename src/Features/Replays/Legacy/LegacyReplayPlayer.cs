@@ -1,4 +1,5 @@
-﻿using System;
+﻿using UnityEngine.Rendering.Universal;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Zenject;
@@ -7,10 +8,13 @@ using UnityEngine;
 using IPA.Utilities;
 using ScoreSaber.Core.Configuration;
 using ScoreSaber.Core.Gameplay;
+using ScoreSaber.Features.Replays.HarmonyPatches;
 
 namespace ScoreSaber.Features.Replays.Legacy {
 
-    internal class LegacyReplayPlayer : IInitializable, ITickable, IDisposable {
+    internal class LegacyReplayPlayer : IInitializable, ITickable, IDisposable, IReplayDesktopMode {
+
+        public bool StartedInDesktopMode => _initialFPFCState;
 
         private ScoreController _scoreController;
         private readonly ScoreUIController _scoreUIController;
@@ -62,6 +66,13 @@ namespace ScoreSaber.Features.Replays.Legacy {
 
         public void Initialize() {
             SetupCameras();
+            // Keep the hand objects (and sabers) active without XR input focus, e.g. in desktop replays
+            foreach (var saber in new[] { _saberManager.leftSaber, _saberManager.rightSaber }) {
+                VRController controller = saber.transform.GetComponentInParent<VRController>(true);
+                if (controller != null) {
+                    controller.autoPlayActive = true;
+                }
+            }
             _fpfcSettings.AddChangedListener(fpfcSettings_Changed);
             ScoreUIController.InitData data = new ScoreUIController.InitData(scoreDisplayType: ScoreUIController.ScoreDisplayType.MultipliedScore);
             _scoreUIController.SetField("_initData", data);
@@ -71,6 +82,17 @@ namespace ScoreSaber.Features.Replays.Legacy {
 
             if (fpfcSettings.Enabled) {
                 _desktopCamera.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            }
+        }
+
+        // the game's AudioListener is on the main camera, which is disabled during replays
+        private void EnsureAudioListener() {
+            var hasListener = UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Any(x => x.isActiveAndEnabled);
+            Debug.Log($"[ScoreSaber] replay audio listener present: {hasListener}");
+            if (!hasListener) {
+                var listener = _spectatorCamera.GetComponent<AudioListener>();
+                if (listener == null) listener = _spectatorCamera.gameObject.AddComponent<AudioListener>();
+                listener.enabled = true;
             }
         }
 
@@ -98,10 +120,17 @@ namespace ScoreSaber.Features.Replays.Legacy {
             };
             spectatorObject.transform.rotation = rotation;
             _spectatorCamera.stereoTargetEye = StereoTargetEyeMask.Both;
+            // URP draws every XR-enabled camera to the headset: only the spectator may, or the desktop
+            // camera (higher depth, following the replayed head) covers it
+            _desktopCamera.GetUniversalAdditionalCameraData().allowXRRendering = false;
+            var spectatorData = _spectatorCamera.GetUniversalAdditionalCameraData();
+            spectatorData.renderType = CameraRenderType.Base;
+            spectatorData.allowXRRendering = true;
             _mainCamera.CopyTrackedPoseDriverTo(_spectatorCamera);
             _spectatorCamera.gameObject.SetActive(true);
             _spectatorCamera.depth = 0;
             _spectatorCamera.transform.SetParent(spectatorObject.transform);
+            EnsureAudioListener();
 
             if (_settings.Current.enableReplayFrameRenderer) {
                 var ss = Resources.FindObjectsOfTypeAll<ScreenshotRecorder>().Last();

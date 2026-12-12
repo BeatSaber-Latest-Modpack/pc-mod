@@ -91,6 +91,13 @@ namespace ScoreSaber.Features.Live.Ludus.UI {
             StoreMessages(_ludusSession.CurrentChatMessages);
             StoreViewerCount(_ludusSession.CurrentViewerCount);
             Plugin.Log.Info($"Live chat overlay initialized and pre-warmed. enabled={_settings.Current.liveChatOverlayEnabled} connected={_ludusSession.IsConnectedToLudus}");
+            // The floating screen's HMUI CurvedCanvasSettings reads its Canvas in Start, on the next frame. Hiding now
+            // disables that Canvas first, and Start throws a NullReferenceException and skips its setup. Hide after it.
+            _screen.StartCoroutine(ApplyInitialVisibility());
+        }
+
+        private System.Collections.IEnumerator ApplyInitialVisibility() {
+            yield return null;
             ApplyVisibility(force: true);
         }
 
