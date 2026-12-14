@@ -117,7 +117,6 @@ namespace ScoreSaber.Features.Replays.Legacy {
                 eulerAngles = new Vector3(0.0f, _roomSettings.Rotation, 0.0f)
             };
             spectatorObject.transform.rotation = rotation;
-            _spectatorCamera.stereoTargetEye = StereoTargetEyeMask.Both;
             _desktopCamera.GetUniversalAdditionalCameraData().allowXRRendering = false;
             var spectatorData = _spectatorCamera.GetUniversalAdditionalCameraData();
             spectatorData.renderType = CameraRenderType.Base;
