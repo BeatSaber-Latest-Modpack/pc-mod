@@ -15,7 +15,19 @@ namespace Legato.Beatmaps {
                 return cachedScore;
             }
 
-            int maxScore = await ComputeMaxScore(beatmapLevel, beatmapKey);
+            int maxScore;
+            try {
+                maxScore = await ComputeMaxScore(beatmapLevel, beatmapKey);
+            } catch (Exception ex) when (!(ex is OperationCanceledException)) {
+                BeatmapBasicData? basicData = beatmapLevel.GetDifficultyBeatmapData(in beatmapKey);
+                if (basicData == null) {
+                    throw;
+                }
+
+                maxScore = ScoreModel.ComputeQuickInaccurateMaxMultipliedScoreForBeatmap(basicData);
+                ScoreSaber.Plugin.Log.Warn($"Could not load {beatmapKey.levelId} to compute its max score ({ex.GetType().Name}: {ex.Message}); {(maxScore > 0 ? $"using the estimate from its {basicData.notesCount} notes: {maxScore}" : "max score unknown, the leaderboard shows the server's accuracy")}");
+            }
+
             _cache[beatmapKey] = maxScore;
             return maxScore;
         }
