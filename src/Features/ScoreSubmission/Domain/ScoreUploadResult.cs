@@ -7,7 +7,8 @@ namespace ScoreSaber.Features.ScoreSubmission.Domain {
         Success,
         Retrying,
         Error,
-        Done
+        Done,
+        Disabled
     }
 
     internal class ScoreUploadResult {

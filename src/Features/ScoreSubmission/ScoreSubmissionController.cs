@@ -19,6 +19,8 @@ namespace ScoreSaber.Features.ScoreSubmission {
     }
 
     internal class ScoreSubmissionController : IInitializable, IDisposable, IScoreSubmissionStatusSource {
+        internal static readonly bool ScoreSubmissionEnabled = false;
+
         public event Action<ScoreSubmissionStatus> StatusChanged;
 
         private readonly ScoreSubmissionWorkflow _submissionWorkflow;
@@ -79,6 +81,15 @@ namespace ScoreSaber.Features.ScoreSubmission {
                         _submissionWorkflow.SaveLocalPlayOnly(request.BeatmapLevel, request.BeatmapKey, request.Results, request.PlayOutcomeTime, playOutcomeOverride).RunTask();
                     } else {
                         _submissionWorkflow.DiscardReplay();
+                    }
+                    return;
+                }
+
+                if (!ScoreSubmissionEnabled) {
+                    Plugin.Log.Info($"Score submission is temporarily disabled, skipping upload ({reason})");
+                    _submissionWorkflow.SaveLocalPlayOnly(request.BeatmapLevel, request.BeatmapKey, request.Results, request.PlayOutcomeTime, playOutcomeOverride).RunTask();
+                    if (showStatus) {
+                        Report(ScoreUploadStatus.Disabled, "Score submission disabled");
                     }
                     return;
                 }
