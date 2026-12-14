@@ -467,6 +467,8 @@ namespace ScoreSaber.Features.Leaderboards.Adapters.LeaderboardCore {
             }
 
             SpriteFactory.Destroy(_countryIcon);
+
+            _hiddenPlatformObjects.Clear();
             base.OnDestroy();
         }
 
