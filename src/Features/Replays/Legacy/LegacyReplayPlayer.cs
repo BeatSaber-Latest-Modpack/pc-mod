@@ -75,6 +75,16 @@ namespace ScoreSaber.Features.Replays.Legacy {
             }
         }
 
+        private void EnsureAudioListener() {
+            var hasListener = UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Any(x => x.isActiveAndEnabled);
+            Debug.Log($"[ScoreSaber] replay audio listener present: {hasListener}");
+            if (!hasListener) {
+                var listener = _spectatorCamera.GetComponent<AudioListener>();
+                if (listener == null) listener = _spectatorCamera.gameObject.AddComponent<AudioListener>();
+                listener.enabled = true;
+            }
+        }
+
         private void SetupCameras() {
             _mainCamera.enabled = false;
             _mainCamera.gameObject.SetActive(false);
@@ -107,6 +117,7 @@ namespace ScoreSaber.Features.Replays.Legacy {
             _spectatorCamera.gameObject.SetActive(true);
             _spectatorCamera.depth = 0;
             _spectatorCamera.transform.SetParent(spectatorObject.transform);
+            EnsureAudioListener();
 
             if (_settings.Current.enableReplayFrameRenderer) {
                 var ss = Resources.FindObjectsOfTypeAll<ScreenshotRecorder>().Last();
