@@ -2,6 +2,7 @@ using ScoreSaber.Core;
 using ScoreSaber.Features.Leaderboards.Domain;
 using ScoreSaber.Features.LocalPlays.Domain;
 using ScoreSaber.Features.LocalPlays.Services;
+using ScoreSaber.Features.Realms;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,6 +16,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
 
         private readonly LeaderboardScreenLoader _leaderboardLoader;
         private readonly LocalPlayStore _localPlayStore;
+        private readonly RealmSelection _realms;
 
         private BeatmapKey? _beatmapKey;
         private LeaderboardScreenScope _scope = LeaderboardScreenScope.Global;
@@ -31,7 +33,10 @@ namespace ScoreSaber.Features.Leaderboards.Services {
 
         public LeaderboardScreenSession(
             LeaderboardScreenLoader leaderboardLoader,
+            RealmSelection realms,
             LocalPlayStore localPlayStore) {
+            _realms = realms;
+            _realms.Changed += RefreshFromFirstPage;
             _leaderboardLoader = leaderboardLoader;
             _localPlayStore = localPlayStore;
             _localPlayStore.PlaySaved += HandleLocalPlaySaved;
@@ -238,6 +243,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
         }
 
         public void Dispose() {
+            _realms.Changed -= RefreshFromFirstPage;
             _localPlayStore.PlaySaved -= HandleLocalPlaySaved;
             SceneManager.activeSceneChanged -= ActiveSceneChanged;
             CancelRefresh();

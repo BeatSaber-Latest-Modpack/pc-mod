@@ -1,8 +1,8 @@
-﻿using ScoreSaber.Core.Configuration;
+using ScoreSaber.Core.Api;
+using ScoreSaber.Core.Configuration;
 using ScoreSaber.Core.Gameplay;
 using ScoreSaber.Features.Leaderboards.Services;
 using ScoreSaber.Features.Players.Domain;
-using ScoreSaber.Features.Players.Services;
 using ScoreSaber.Features.Replays.Format;
 using ScoreSaber.Features.Replays.Legacy;
 using ScoreSaber.Features.ScoreSubmission.Services;
@@ -24,10 +24,10 @@ namespace ScoreSaber.Features.Replays {
         private readonly ReplayState _replayState;
         private readonly ScoreSubmissionService _scoreSubmissionService;
         private readonly SettingsService _settings;
-        private readonly PlayerProfileService _playerProfileService;
+        private readonly IScoreSaberApiClient _apiClient;
         private readonly BeatmapScoreTimelineService _beatmapTimelineService;
 
-        public ReplayLoader(PlayerDataModel playerDataModel, MenuTransitionsHelper menuTransitionsHelper, EnvironmentsListModel environmentsListModel, ReplayState replayState, ReplayFileCodec replayFileCodec, ScoreSubmissionService scoreSubmissionService, SettingsService settings, PlayerProfileService playerProfileService, BeatmapScoreTimelineService beatmapTimelineService) {
+        public ReplayLoader(PlayerDataModel playerDataModel, MenuTransitionsHelper menuTransitionsHelper, EnvironmentsListModel environmentsListModel, ReplayState replayState, ReplayFileCodec replayFileCodec, ScoreSubmissionService scoreSubmissionService, SettingsService settings, IScoreSaberApiClient apiClient, BeatmapScoreTimelineService beatmapTimelineService) {
             _playerDataModel = playerDataModel;
             _menuTransitionsHelper = menuTransitionsHelper;
             _replayFileCodec = replayFileCodec;
@@ -35,7 +35,7 @@ namespace ScoreSaber.Features.Replays {
             _replayState = replayState;
             _scoreSubmissionService = scoreSubmissionService;
             _settings = settings;
-            _playerProfileService = playerProfileService;
+            _apiClient = apiClient;
             _beatmapTimelineService = beatmapTimelineService;
         }
 
@@ -47,7 +47,7 @@ namespace ScoreSaber.Features.Replays {
                 throw new ArgumentException("Replay data is empty", nameof(replay));
             }
 
-            Task<PlayerProfile> profile = string.IsNullOrEmpty(playerId) ? Task.FromResult<PlayerProfile>(null) : _playerProfileService.GetPlayerProfile(playerId, CancellationToken.None);
+            Task<PlayerProfile> profile = string.IsNullOrEmpty(playerId) ? Task.FromResult<PlayerProfile>(null) : _apiClient.GetPlayerProfile(playerId, CancellationToken.None);
             _replayState.BeginReplay(beatmapLevel, beatmapKey, modifiers, playerName, profile);
             try {
                 if (IsLegacyReplay(replay)) {
@@ -67,7 +67,7 @@ namespace ScoreSaber.Features.Replays {
                 throw new ArgumentNullException(nameof(replayFile));
             }
 
-            Task<PlayerProfile> profile = string.IsNullOrEmpty(playerId) ? Task.FromResult<PlayerProfile>(null) : _playerProfileService.GetPlayerProfile(playerId, CancellationToken.None);
+            Task<PlayerProfile> profile = string.IsNullOrEmpty(playerId) ? Task.FromResult<PlayerProfile>(null) : _apiClient.GetPlayerProfile(playerId, CancellationToken.None);
             _replayState.BeginReplay(beatmapLevel, beatmapKey, modifiers, playerName, profile);
             try {
                 await StartReplay(replayFile, beatmapLevel, beatmapKey);
