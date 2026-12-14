@@ -27,8 +27,10 @@ namespace ScoreSaber.Features.Replays.Installers {
                 Container.BindInterfacesAndSelfTo<PauseEventRecorder>().AsSingle();
                 Container.BindInterfacesAndSelfTo<WallEventRecorder>().AsSingle();
                 Container.Bind<HsvConfigRecorder>().AsSingle();
-                Container.BindInterfacesTo<PauseMenuReplayController>().AsSingle();
-                Container.BindInterfacesTo<CompetePauseGuard>().AsSingle();
+                if (Container.HasBinding<PauseController>()) {
+                    Container.BindInterfacesTo<PauseMenuReplayController>().AsSingle();
+                    Container.BindInterfacesTo<CompetePauseGuard>().AsSingle();
+                }
                 Plugin.Log.Debug("Replay recorders installed");
             }
         }
