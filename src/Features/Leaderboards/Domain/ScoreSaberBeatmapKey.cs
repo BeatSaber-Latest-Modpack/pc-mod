@@ -53,8 +53,31 @@ namespace ScoreSaber.Features.Leaderboards.Domain {
                 ? gameMode.Substring(4)
                 : (gameMode ?? string.Empty);
 
-        private static string FormatSongHash(string levelId) => levelId.IndexOf(CustomLevelPrefix, StringComparison.Ordinal) >= 0
-            ? levelId.Replace(CustomLevelPrefix, string.Empty)
-            : OstLevelPrefix + levelId;
+        private const int SongHashLength = 40;
+
+        private static string FormatSongHash(string levelId) {
+            if (levelId.IndexOf(CustomLevelPrefix, StringComparison.Ordinal) < 0) {
+                return OstLevelPrefix + levelId;
+            }
+
+            string hash = levelId.Replace(CustomLevelPrefix, string.Empty);
+            if (hash.Length > SongHashLength && hash[SongHashLength] == '_' && IsHex(hash, SongHashLength)) {
+                return hash.Substring(0, SongHashLength);
+            }
+
+            return hash;
+        }
+
+        private static bool IsUriHex(char c) => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+
+        private static bool IsHex(string value, int length) {
+            for (int i = 0; i < length; i++) {
+                if (!IsUriHex(value[i])) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
     }
 }
