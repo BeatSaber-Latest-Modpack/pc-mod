@@ -48,7 +48,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
         }
 
         private void HandleStandardLevelFinished(StandardLevelScenesTransitionSetupData transition, LevelCompletionResults results) {
-            HandleLevelFinished(new ScoreSubmissionRequest(transition.gameMode, transition.GetBeatmapLevel(), transition.GetBeatmapKey(), results, transition.practiceSettings != null, results.endSongTime));
+            HandleLevelFinished(new ScoreSubmissionRequest(GameModes.Name(transition.gameMode), transition.GetBeatmapLevel(), transition.GetBeatmapKey(), results, transition.practiceSettings != null, results.endSongTime));
         }
 
         private void HandleMultiplayerLevelFinished(MultiplayerLevelScenesTransitionSetupData transition, MultiplayerResultsData resultsData) {
@@ -65,7 +65,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
                 return;
             }
 
-            HandleLevelFinished(new ScoreSubmissionRequest(transition.gameMode, transition.GetBeatmapLevel(), transition.GetBeatmapKey(), multiplayerResults.levelCompletionResults, false, multiplayerResults.levelCompletionResults.endSongTime));
+            HandleLevelFinished(new ScoreSubmissionRequest(GameModes.Name(transition.gameMode), transition.GetBeatmapLevel(), transition.GetBeatmapKey(), multiplayerResults.levelCompletionResults, false, multiplayerResults.levelCompletionResults.endSongTime));
         }
 
         private void HandleLevelFinished(ScoreSubmissionRequest request) {
@@ -144,12 +144,12 @@ namespace ScoreSaber.Features.ScoreSubmission {
                 return true;
             }
 
-            if (request.Results.multipliedScore > playerScore.ModifiedScore) {
-                Plugin.Log.Debug($"Score beats cached API PB ({request.Results.multipliedScore} > {playerScore.ModifiedScore}); showing score upload status");
+            if (request.Results.MultipliedScore() > playerScore.ModifiedScore) {
+                Plugin.Log.Debug($"Score beats cached API PB ({request.Results.MultipliedScore()} > {playerScore.ModifiedScore}); showing score upload status");
                 return true;
             }
 
-            Plugin.Log.Debug($"Score did not beat cached API PB ({request.Results.multipliedScore} <= {playerScore.ModifiedScore}); uploading silently");
+            Plugin.Log.Debug($"Score did not beat cached API PB ({request.Results.MultipliedScore()} <= {playerScore.ModifiedScore}); uploading silently");
             return false;
         }
 
@@ -182,7 +182,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
                 return false;
             }
 
-            if (request.Results.multipliedScore <= 0) {
+            if (request.Results.MultipliedScore() <= 0) {
                 reason = "score is 0, server would reject it";
                 return false;
             }
@@ -230,7 +230,7 @@ namespace ScoreSaber.Features.ScoreSubmission {
                 return false;
             }
 
-            return request.Results.multipliedScore > 0 || request.Results.missedCount > 0 || request.Results.badCutsCount > 0;
+            return request.Results.MultipliedScore() > 0 || request.Results.MissedCount() > 0 || request.Results.badCutsCount > 0;
         }
 
         private ScoreSaberPlayOutcome? GetPlayOutcomeOverride(ScoreSubmissionRequest request) {
