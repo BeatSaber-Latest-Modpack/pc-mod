@@ -4,6 +4,7 @@ using System.Linq;
 using Zenject;
 using SiraUtil.Tools.FPFC;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using IPA.Utilities;
 using ScoreSaber.Core.Configuration;
 using ScoreSaber.Core.Gameplay;
@@ -98,6 +99,10 @@ namespace ScoreSaber.Features.Replays.Legacy {
             };
             spectatorObject.transform.rotation = rotation;
             _spectatorCamera.stereoTargetEye = StereoTargetEyeMask.Both;
+            _desktopCamera.GetUniversalAdditionalCameraData().allowXRRendering = false;
+            var spectatorData = _spectatorCamera.GetUniversalAdditionalCameraData();
+            spectatorData.renderType = CameraRenderType.Base;
+            spectatorData.allowXRRendering = true;
             _mainCamera.CopyTrackedPoseDriverTo(_spectatorCamera);
             _spectatorCamera.gameObject.SetActive(true);
             _spectatorCamera.depth = 0;

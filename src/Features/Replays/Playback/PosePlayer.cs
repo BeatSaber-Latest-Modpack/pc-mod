@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using Zenject;
 
 namespace ScoreSaber.Features.Replays.Playback {
@@ -83,6 +84,10 @@ namespace ScoreSaber.Features.Replays.Playback {
             };
             spectatorObject.transform.rotation = rotation;
             _spectatorCamera.stereoTargetEye = StereoTargetEyeMask.Both;
+            _desktopCamera.GetUniversalAdditionalCameraData().allowXRRendering = false;
+            var spectatorData = _spectatorCamera.GetUniversalAdditionalCameraData();
+            spectatorData.renderType = CameraRenderType.Base;
+            spectatorData.allowXRRendering = true;
             _mainCamera.CopyTrackedPoseDriverTo(_spectatorCamera);
             _mainCamera.RebuildDepthTextureControllerFor(_spectatorCamera);
 
