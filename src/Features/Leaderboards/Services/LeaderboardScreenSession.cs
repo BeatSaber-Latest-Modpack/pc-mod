@@ -5,9 +5,12 @@ using ScoreSaber.Features.LocalPlays.Services;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityEngine.SceneManagement;
 
 namespace ScoreSaber.Features.Leaderboards.Services {
     internal class LeaderboardScreenSession : IDisposable {
+        private const string GameCoreSceneName = "GameCore";
+
         internal event Action<LeaderboardScreenState> StateChanged;
 
         private readonly LeaderboardScreenLoader _leaderboardLoader;
@@ -20,6 +23,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
         private LeaderboardScreenState _state = LeaderboardScreenState.Loading();
         private int _page = 1;
         private CancellationTokenSource _refreshCancellation;
+        private bool _refreshPendingUntilMenu;
 
         internal PlayerPlaysViewOptions PlayerPlaysOptions => _playerPlaysOptions;
 
@@ -31,6 +35,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
             _leaderboardLoader = leaderboardLoader;
             _localPlayStore = localPlayStore;
             _localPlayStore.PlaySaved += HandleLocalPlaySaved;
+            SceneManager.activeSceneChanged += ActiveSceneChanged;
         }
 
         internal void SetBeatmap(BeatmapKey beatmapKey) {
@@ -52,6 +57,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
             _beatmapKey = null;
             _leaderboardLoader.InvalidatePlayerPlaysCache();
             _page = 1;
+            _refreshPendingUntilMenu = false;
             CancelRefresh();
         }
 
@@ -152,6 +158,13 @@ namespace ScoreSaber.Features.Leaderboards.Services {
                 return;
             }
 
+            if (IsInGameScene()) {
+                CancelRefresh();
+                _refreshPendingUntilMenu = true;
+                return;
+            }
+            _refreshPendingUntilMenu = false;
+
             CancelRefresh();
             _refreshCancellation = new CancellationTokenSource();
             CancellationToken cancellationToken = _refreshCancellation.Token;
@@ -168,6 +181,8 @@ namespace ScoreSaber.Features.Leaderboards.Services {
                 SetState(state);
             } catch (OperationCanceledException) {
             } catch (Exception) when (cancellationToken.IsCancellationRequested) {
+            } catch (Exception) when (IsInGameScene()) {
+                _refreshPendingUntilMenu = true;
             } catch (Exception ex) {
                 Plugin.Log.Error($"Failed to load LeaderboardCore ScoreSaber leaderboard: {ex}");
                 SetState(LeaderboardScreenState.Failed(LeaderboardScreenStatus.Error, "Failed to load leaderboard", scope: _scope, viewingPlayerPlays: viewingPlayerPlays, playerPlaysOptions: _playerPlaysOptions));
@@ -177,6 +192,14 @@ namespace ScoreSaber.Features.Leaderboards.Services {
         private void SetState(LeaderboardScreenState state) {
             _state = state;
             StateChanged?.Invoke(state);
+        }
+
+        private static bool IsInGameScene() => SceneManager.GetActiveScene().name == GameCoreSceneName;
+
+        private void ActiveSceneChanged(Scene previousScene, Scene newScene) {
+            if (_refreshPendingUntilMenu && newScene.name != GameCoreSceneName) {
+                Refresh();
+            }
         }
 
         private void CancelRefresh() {
@@ -216,6 +239,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
 
         public void Dispose() {
             _localPlayStore.PlaySaved -= HandleLocalPlaySaved;
+            SceneManager.activeSceneChanged -= ActiveSceneChanged;
             CancelRefresh();
         }
     }
