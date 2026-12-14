@@ -35,6 +35,9 @@ namespace ScoreSaber.Features.Replays {
             _playerProfileService = playerProfileService;
         }
 
+        internal static bool IsLegacyReplay(byte[] replay) =>
+            replay != null && replay.Length >= 4 && replay[0] == 93 && replay[1] == 0 && replay[2] == 0 && replay[3] == 128;
+
         public async Task Load(byte[] replay, BeatmapLevel beatmapLevel, BeatmapKey beatmapKey, GameplayModifiers modifiers, string playerId, string playerName) {
             if (replay == null || replay.Length < 4) {
                 throw new ArgumentException("Replay data is empty", nameof(replay));
@@ -43,7 +46,7 @@ namespace ScoreSaber.Features.Replays {
             Task<PlayerProfile> profile = string.IsNullOrEmpty(playerId) ? Task.FromResult<PlayerProfile>(null) : _playerProfileService.GetPlayerProfile(playerId, CancellationToken.None);
             _replayState.BeginReplay(beatmapLevel, beatmapKey, modifiers, playerName, profile);
             try {
-                if (replay[0] == 93 && replay[1] == 0 && replay[2] == 0 && replay[3] == 128) {
+                if (IsLegacyReplay(replay)) {
                     await LoadLegacyReplay(replay, beatmapLevel, beatmapKey, modifiers);
                 } else {
                     ReplayFile replayFile = await _replayFileCodec.Read(replay);

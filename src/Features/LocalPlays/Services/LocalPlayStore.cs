@@ -17,6 +17,10 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace ScoreSaber.Features.LocalPlays.Services {
+    internal sealed class LegacyReplayStatsException : Exception {
+        internal LegacyReplayStatsException() : base("Legacy replays don't contain note data") { }
+    }
+
     internal sealed class LocalPlaySaveRequest {
         internal string PlayerId { get; set; } = string.Empty;
         internal string PlayerName { get; set; } = string.Empty;
@@ -180,6 +184,10 @@ namespace ScoreSaber.Features.LocalPlays.Services {
                     }
                 } catch (Exception ex) when (!cancellationToken.IsCancellationRequested && !(ex is OperationCanceledException)) {
                     if (localRecord == null) {
+                        if (ex is ApiException { StatusCode: 400 } && ReplayLoader.IsLegacyReplay(await apiClient.DownloadReplay(score.Id, cancellationToken))) {
+                            throw new LegacyReplayStatsException();
+                        }
+
                         throw;
                     }
 

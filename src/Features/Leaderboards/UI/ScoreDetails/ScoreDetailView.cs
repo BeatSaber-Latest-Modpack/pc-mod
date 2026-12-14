@@ -9,6 +9,7 @@ using ScoreSaber.Core.Gameplay;
 using ScoreSaber.Core.Presentation;
 using ScoreSaber.Core.Presentation.BSML;
 using ScoreSaber.Features.Leaderboards.Domain;
+using ScoreSaber.Features.LocalPlays.Services;
 using System;
 using System.Reflection;
 using System.Threading;
@@ -317,6 +318,8 @@ namespace ScoreSaber.Features.Leaderboards.UI.ScoreDetails {
                 _animator.Settle(_statsContent);
             } catch (Exception) when (cancellationToken.IsCancellationRequested) {
             } catch (OperationCanceledException) {
+            } catch (LegacyReplayStatsException) {
+                ShowStatsMessage("This replay is in the old format, which has no detailed stats");
             } catch (Exception ex) {
                 if (!cancellationToken.IsCancellationRequested) {
                     Plugin.Log.Warn($"Failed to load score stats for {score.Id}: {ex.Message}");
