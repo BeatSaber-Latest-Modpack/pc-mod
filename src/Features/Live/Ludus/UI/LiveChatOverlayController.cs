@@ -91,6 +91,11 @@ namespace ScoreSaber.Features.Live.Ludus.UI {
             StoreMessages(_ludusSession.CurrentChatMessages);
             StoreViewerCount(_ludusSession.CurrentViewerCount);
             Plugin.Log.Info($"Live chat overlay initialized and pre-warmed. enabled={_settings.Current.liveChatOverlayEnabled} connected={_ludusSession.IsConnectedToLudus}");
+            _screen.StartCoroutine(ApplyInitialVisibility());
+        }
+
+        private System.Collections.IEnumerator ApplyInitialVisibility() {
+            yield return null;
             ApplyVisibility(force: true);
         }
 
