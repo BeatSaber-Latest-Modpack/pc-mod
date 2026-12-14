@@ -290,7 +290,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
         }
 
 #if BEAT_SABER_1_29_0
-        private async Task<IReadonlyBeatmapData> LoadBeatmapData(BeatmapLevel beatmapLevel, BeatmapKey beatmapKey) {
+        internal async Task<IReadonlyBeatmapData> LoadBeatmapData(BeatmapLevel beatmapLevel, BeatmapKey beatmapKey) {
             IDifficultyBeatmap difficultyBeatmap = beatmapKey.difficultyBeatmap;
             if (difficultyBeatmap == null) {
                 return null;
@@ -299,7 +299,7 @@ namespace ScoreSaber.Features.Leaderboards.Services {
             return await difficultyBeatmap.GetBeatmapDataAsync(difficultyBeatmap.GetEnvironmentInfo(), _playerDataModel.playerData.playerSpecificSettings);
         }
 #else
-        private async Task<IReadonlyBeatmapData> LoadBeatmapData(BeatmapLevel beatmapLevel, BeatmapKey beatmapKey) {
+        internal async Task<IReadonlyBeatmapData> LoadBeatmapData(BeatmapLevel beatmapLevel, BeatmapKey beatmapKey) {
             var beatmapLevelDataVersion = await _beatmapLevelsEntitlementModel.GetLevelDataVersionAsync(beatmapKey.levelId, CancellationToken.None);
             var beatmapLevelData = (await _beatmapLevelLoader.LoadBeatmapLevelDataAsync(beatmapLevel, beatmapLevelDataVersion, CancellationToken.None)).beatmapLevelData;
             if (beatmapLevelData == null) {

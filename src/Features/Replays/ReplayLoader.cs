@@ -1,8 +1,10 @@
 ﻿using ScoreSaber.Core.Configuration;
 using ScoreSaber.Core.Gameplay;
+using ScoreSaber.Features.Leaderboards.Services;
 using ScoreSaber.Features.Players.Domain;
 using ScoreSaber.Features.Players.Services;
 using ScoreSaber.Features.Replays.Format;
+using ScoreSaber.Features.Replays.Legacy;
 using ScoreSaber.Features.ScoreSubmission.Services;
 using System;
 using System.Collections.Generic;
@@ -23,8 +25,9 @@ namespace ScoreSaber.Features.Replays {
         private readonly ScoreSubmissionService _scoreSubmissionService;
         private readonly SettingsService _settings;
         private readonly PlayerProfileService _playerProfileService;
+        private readonly BeatmapScoreTimelineService _beatmapTimelineService;
 
-        public ReplayLoader(PlayerDataModel playerDataModel, MenuTransitionsHelper menuTransitionsHelper, EnvironmentsListModel environmentsListModel, ReplayState replayState, ReplayFileCodec replayFileCodec, ScoreSubmissionService scoreSubmissionService, SettingsService settings, PlayerProfileService playerProfileService) {
+        public ReplayLoader(PlayerDataModel playerDataModel, MenuTransitionsHelper menuTransitionsHelper, EnvironmentsListModel environmentsListModel, ReplayState replayState, ReplayFileCodec replayFileCodec, ScoreSubmissionService scoreSubmissionService, SettingsService settings, PlayerProfileService playerProfileService, BeatmapScoreTimelineService beatmapTimelineService) {
             _playerDataModel = playerDataModel;
             _menuTransitionsHelper = menuTransitionsHelper;
             _replayFileCodec = replayFileCodec;
@@ -33,6 +36,7 @@ namespace ScoreSaber.Features.Replays {
             _scoreSubmissionService = scoreSubmissionService;
             _settings = settings;
             _playerProfileService = playerProfileService;
+            _beatmapTimelineService = beatmapTimelineService;
         }
 
         internal static bool IsLegacyReplay(byte[] replay) =>
@@ -80,10 +84,18 @@ namespace ScoreSaber.Features.Replays {
             });
 
             await IPA.Utilities.UnityGame.SwitchToMainThreadAsync();
-            _replayState.LoadLegacyReplay(keyframes);
-
             PlayerData playerData = _playerDataModel.playerData;
             PlayerSpecificSettings playerSettings = playerData.playerSpecificSettings;
+            bool? leftHanded = await GetLegacyReplayHandedness(keyframes, beatmapLevel, beatmapKey);
+            if (leftHanded.HasValue && leftHanded != playerSettings.leftHanded) {
+                if (_settings.Current.replayOverrideHandedness) {
+                    LegacyReplayHandedness.Mirror(keyframes);
+                } else {
+                    playerSettings = playerSettings.CopyWith(leftHanded: leftHanded);
+                }
+            }
+
+            _replayState.LoadLegacyReplay(keyframes);
             if (gameplayModifiers == null) {
                 gameplayModifiers = new GameplayModifiers();
             }
@@ -101,6 +113,28 @@ namespace ScoreSaber.Features.Replays {
                 overrideLightshowColors,
                 gameplayModifiers,
                 playerSettings);
+        }
+
+        private async Task<bool?> GetLegacyReplayHandedness(List<Z.Keyframe> keyframes, BeatmapLevel beatmapLevel, BeatmapKey beatmapKey) {
+            if (beatmapKey.CharacteristicSerializedName().EndsWith("Degree", StringComparison.Ordinal)) {
+                return null;
+            }
+
+            try {
+                IReadonlyBeatmapData beatmapData = await _beatmapTimelineService.LoadBeatmapData(beatmapLevel, beatmapKey);
+                if (beatmapData == null) {
+                    return null;
+                }
+
+                bool? leftHanded = await Task.Run(() => LegacyReplayHandedness.IsLeftHanded(keyframes, beatmapData));
+                Plugin.Log.Debug($"Legacy replay left-handed: {leftHanded?.ToString() ?? "unknown"}");
+                return leftHanded;
+            } catch (Exception ex) {
+                Plugin.Log.Warn($"Failed to determine the handedness of a legacy replay: {ex.Message}");
+                return null;
+            } finally {
+                await IPA.Utilities.UnityGame.SwitchToMainThreadAsync();
+            }
         }
 
         private static Z.SavedData DeserializeLegacyReplay(byte[] decompressed) {
