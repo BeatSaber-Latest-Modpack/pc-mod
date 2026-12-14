@@ -63,6 +63,12 @@ namespace ScoreSaber.Features.Replays.Legacy {
 
         public void Initialize() {
             SetupCameras();
+            foreach (var saber in new[] { _saberManager.leftSaber, _saberManager.rightSaber }) {
+                VRController controller = saber.transform.GetComponentInParent<VRController>(true);
+                if (controller != null) {
+                    controller.autoPlayActive = true;
+                }
+            }
             _fpfcSettings.AddChangedListener(fpfcSettings_Changed);
             ScoreUIController.InitData data = new ScoreUIController.InitData(scoreDisplayType: ScoreUIController.ScoreDisplayType.MultipliedScore);
             _scoreUIController.SetField("_initData", data);

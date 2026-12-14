@@ -46,8 +46,11 @@ namespace ScoreSaber.Features.Replays.Playback {
         public void Initialize() {
 
             SetupCameras();
-            _saberManager.leftSaber.transform.GetComponentInParent<VRController>().enabled = false;
-            _saberManager.rightSaber.transform.GetComponentInParent<VRController>().enabled = false;
+            foreach (var saber in new[] { _saberManager.leftSaber, _saberManager.rightSaber }) {
+                VRController controller = saber.transform.GetComponentInParent<VRController>(true);
+                controller.autoPlayActive = true;
+                controller.enabled = false;
+            }
             _fpfcSettings.AddChangedListener(fpfcSettings_Changed);
         }
 
