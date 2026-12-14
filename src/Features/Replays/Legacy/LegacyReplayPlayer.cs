@@ -8,10 +8,13 @@ using UnityEngine.Rendering.Universal;
 using IPA.Utilities;
 using ScoreSaber.Core.Configuration;
 using ScoreSaber.Core.Gameplay;
+using ScoreSaber.Features.Replays.HarmonyPatches;
 
 namespace ScoreSaber.Features.Replays.Legacy {
 
-    internal class LegacyReplayPlayer : IInitializable, ITickable, IDisposable {
+    internal class LegacyReplayPlayer : IInitializable, ITickable, IDisposable, IReplayDesktopMode {
+
+        public bool StartedInDesktopMode => _initialFPFCState;
 
         private ScoreController _scoreController;
         private readonly ScoreUIController _scoreUIController;

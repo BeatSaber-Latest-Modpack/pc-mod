@@ -1,6 +1,7 @@
 ﻿using IPA.Utilities;
 using ScoreSaber.Core.Configuration;
 using ScoreSaber.Features.Replays.Format;
+using ScoreSaber.Features.Replays.HarmonyPatches;
 using SiraUtil.Tools.FPFC;
 using System;
 using System.Collections.Generic;
@@ -10,7 +11,7 @@ using UnityEngine.Rendering.Universal;
 using Zenject;
 
 namespace ScoreSaber.Features.Replays.Playback {
-    internal class PosePlayer : TimeSynchronizer, IInitializable, ITickable, IScroller, IDisposable {
+    internal class PosePlayer : TimeSynchronizer, IInitializable, ITickable, IScroller, IDisposable, IReplayDesktopMode {
         private int _nextIndex = 0;
         private readonly MainCamera _mainCamera;
         private readonly SaberManager _saberManager;
@@ -26,6 +27,8 @@ namespace ScoreSaber.Features.Replays.Playback {
         private Vector3 _spectatorOffset;
 
         private bool initialFPFCState;
+
+        public bool StartedInDesktopMode => initialFPFCState;
 
         public PosePlayer(ReplayFile file, MainCamera mainCamera, SaberManager saberManager, IReturnToMenuController returnToMenuController, IFPFCSettings fpfcSettings, PlayerTransforms playerTransforms, RoomSettings roomSettings, SettingsService settings) {
 
