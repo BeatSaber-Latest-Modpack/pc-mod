@@ -91,6 +91,10 @@ namespace ScoreSaber.Features.Replays.UI {
                 return;
             }
 
+            if (_gameplayCoreSceneSetupData.practiceSettings != null) {
+                return;
+            }
+
             _pauseController.didPauseEvent += HandleDidPause;
             _pauseController.didResumeEvent += HandleDidResume;
             _pauseMenuManager.didPressContinueButtonEvent += HandlePauseAction;

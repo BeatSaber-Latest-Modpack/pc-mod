@@ -50,6 +50,7 @@ namespace ScoreSaber.Features.Replays.UI {
                 watchReplayButton.transform.localScale *= 0.4f;
                 watchReplayButton.transform.localPosition = new Vector2(42.5f, 27f);
             }
+            watchReplayButton.gameObject.SetActive(!_resultsViewController.practice);
             watchReplayButton.interactable = _serializedReplay != null;
             _beatmapLevel = _resultsViewController.GetBeatmapLevel();
             _beatmapKey = _resultsViewController.GetBeatmapKey();
